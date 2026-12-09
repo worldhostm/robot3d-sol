@@ -1,0 +1,48 @@
+@import '@robolens/viewer/styles.css';
+
+:root {
+  color-scheme: light;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+  color: #0f172a;
+}
+.proto-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+.proto-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+.proto-bar strong {
+  font-size: 15px;
+}
+.proto-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #475569;
+}
+.proto-bar .spacer {
+  flex: 1;
+}
+.proto-viewer {
+  min-height: 0;
+}
+.home {
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 0 16px;
+  line-height: 1.6;
+}

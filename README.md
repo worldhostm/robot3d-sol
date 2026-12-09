@@ -22,6 +22,6 @@ infra             docker-compose (PostgreSQL 5435)
 pnpm install --frozen-lockfile
 pnpm fixtures                 # fixtures/sample-arm/{low.glb,manifest.json,status.json} 생성
 pnpm turbo lint typecheck test build
-pnpm --filter @robolens/web dev   # http://localhost:3000/proto
+pnpm --filter @robolens/web dev   # http://localhost:3100/proto
 pnpm --filter @robolens/web test:e2e
 ```

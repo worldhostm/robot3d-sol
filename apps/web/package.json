@@ -1,0 +1,33 @@
+{
+  "name": "@robolens/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/copy-fixtures.mjs",
+    "dev": "next dev -p 3100",
+    "prebuild": "node scripts/copy-fixtures.mjs",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@robolens/shared": "workspace:*",
+    "@robolens/viewer": "workspace:*",
+    "next": "15.5.29",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@robolens/config": "workspace:*",
+    "@robolens/fixtures": "workspace:*",
+    "@types/node": "22.19.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.0",
+    "typescript": "5.9.3"
+  }
+}

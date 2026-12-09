@@ -6,6 +6,19 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: robolens
+          POSTGRES_PASSWORD: robolens
+          POSTGRES_DB: robolens_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U robolens" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://robolens:robolens@localhost:5432/robolens_test?schema=public
+      DATABASE_URL: postgresql://robolens:robolens@localhost:5432/robolens_test?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,6 +29,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo generate
       - run: pnpm turbo lint typecheck test
+      # 스키마와 마이그레이션이 어긋나지 않았는지 (drift) 확인 — 빈 shadow DB 에 마이그레이션을 재생해 비교
+      - run: PGPASSWORD=robolens psql -h localhost -U robolens -d robolens_test -c 'CREATE DATABASE robolens_shadow'
+      - run: pnpm --filter @robolens/api exec prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "postgresql://robolens:robolens@localhost:5432/robolens_shadow?schema=public" --exit-code
+      - run: pnpm turbo test:integration
       - run: pnpm turbo build
       - run: pnpm --filter @robolens/web exec playwright install --with-deps chromium
       - run: pnpm turbo test:e2e

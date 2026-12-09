@@ -6,6 +6,7 @@
  *   hi/{topNodeId}.glb      상위 어셈블리별 고해상도
  *   manifest.json           계획서 7.2 매니페스트 (shared 스키마로 검증)
  *   status.json             실물 상태 요약 (shared computeRemainingLife로 계산)
+ *   catalog.json            부품 카탈로그(정격 수명 포함, apps/api 시드 입력)
  *   README.md               통계
  *
  * GLB 규칙 (계획서 8.4): 노드 extras.nodeId, 노드 이름 = CAD 이름, 재질은 색상 기준 공유.
@@ -319,6 +320,8 @@ async function main() {
   const status = buildStatus(nodes);
   UnitStatus.parse(status);
   await writeFile(path.join(OUT, 'status.json'), JSON.stringify(status, null, 2));
+  // API 시드용 카탈로그(정격 수명 포함)
+  await writeFile(path.join(OUT, 'catalog.json'), JSON.stringify(PARTS, null, 2));
 
   const low = await buildGlb(ROBOT, LOW_DETAIL, null, path.join(OUT, 'low.glb'));
   const his: Array<{ id: string } & GlbStats> = [];

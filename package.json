@@ -2,7 +2,9 @@
   "name": "robolens",
   "private": true,
   "packageManager": "pnpm@10.20.0",
-  "engines": { "node": ">=22.12 <23" },
+  "engines": {
+    "node": ">=22.12 <23"
+  },
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
@@ -13,7 +15,10 @@
     "fixtures": "pnpm --filter @robolens/fixtures generate",
     "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
     "db:down": "docker compose -f infra/docker-compose.yml down",
-    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\"",
+    "db:migrate": "pnpm --filter @robolens/api prisma:migrate:dev",
+    "db:seed": "pnpm --filter @robolens/api prisma:seed",
+    "test:integration": "turbo run test:integration"
   },
   "devDependencies": {
     "@robolens/config": "workspace:*",
@@ -24,6 +29,12 @@
   "pnpm": {
     "overrides": {
       "three": "0.187.0"
-    }
+    },
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "prisma"
+    ]
   }
 }

@@ -1,0 +1,656 @@
+// 계획서 5.2 데이터 모델. 1단계 전체 테이블을 정의하고 스프린트마다 사용 범위를 넓힌다.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+// ---------------- 조직 · 사용자 ----------------
+
+enum OrgRole {
+  VIEWER
+  MAINTAINER
+  ORG_ADMIN
+}
+
+model Org {
+  id                   String   @id @default(uuid()) @db.Uuid
+  name                 String
+  slug                 String   @unique
+  plan                 String   @default("pilot")
+  /// { warn: 80, replace: 20 }
+  statusThresholds     Json     @default("{\"warn\":80,\"replace\":20}") @map("status_thresholds")
+  usageRetentionMonths Int      @default(24) @map("usage_retention_months")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  members     OrgMember[]
+  invites     Invite[]
+  apiKeys     ApiKey[]
+  robotUnits  RobotUnit[]
+  imports     ImportBatch[]
+  auditLogs   AuditLog[]
+  partModels  PartModel[]  @relation("OrgPartModels")
+  robotModels RobotModel[] @relation("OrgRobotModels")
+
+  @@map("org")
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  name            String
+  isPlatformAdmin Boolean   @default(false) @map("is_platform_admin")
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  memberships   OrgMember[]
+  refreshTokens RefreshToken[]
+  invitesSent   Invite[]         @relation("InviteInviter")
+  maintenance   MaintenanceLog[]
+  auditLogs     AuditLog[]
+
+  @@map("user")
+}
+
+model OrgMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      OrgRole
+  createdAt DateTime @default(now()) @map("created_at")
+
+  org  Org  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("org_member")
+}
+
+model Invite {
+  id         String    @id @default(uuid()) @db.Uuid
+  orgId      String    @map("org_id") @db.Uuid
+  email      String
+  role       OrgRole
+  tokenHash  String    @unique @map("token_hash")
+  invitedBy  String    @map("invited_by") @db.Uuid
+  expiresAt  DateTime  @map("expires_at")
+  acceptedAt DateTime? @map("accepted_at")
+  acceptedBy String?   @map("accepted_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  org     Org  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  inviter User @relation("InviteInviter", fields: [invitedBy], references: [id])
+
+  @@index([orgId])
+  @@map("invite")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id") @db.Uuid
+  deviceLabel  String?   @map("device_label")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_token")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  orgId      String    @map("org_id") @db.Uuid
+  keyHash    String    @unique @map("key_hash")
+  prefix     String
+  label      String
+  scopes     String[]
+  lastUsedAt DateTime? @map("last_used_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("api_key")
+}
+
+// ---------------- 카탈로그 ----------------
+
+enum Visibility {
+  PUBLIC
+  ORG
+}
+
+enum LifeBasis {
+  CYCLES
+  HOURS
+  FLEX
+  DAYS
+}
+
+enum DocKind {
+  DATASHEET
+  MANUAL
+  DRAWING
+  CERT
+}
+
+enum CompatTarget {
+  ROBOT_MODEL
+  PART_MODEL
+}
+
+enum CompatRelation {
+  COMPATIBLE
+  ALTERNATIVE
+}
+
+model PartCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  parentId  String?  @map("parent_id") @db.Uuid
+  name      String
+  /// 루트부터의 이름 경로 "엔드이펙터 > 그리퍼 > 평행형"
+  path      String
+  depth     Int
+  sortOrder Int      @default(0) @map("sort_order")
+  thumbKey  String?  @map("thumb_key")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  parent      PartCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    PartCategory[] @relation("CategoryTree")
+  partModels  PartModel[]
+  robotModels RobotModel[]
+
+  @@unique([parentId, name])
+  @@index([path])
+  @@map("part_category")
+}
+
+model PartModel {
+  id               String     @id @default(uuid()) @db.Uuid
+  partNumber       String     @unique @map("part_number")
+  name             String
+  categoryId       String?    @map("category_id") @db.Uuid
+  maker            String     @default("")
+  supplier         String     @default("")
+  leadTimeDays     Int?       @map("lead_time_days")
+  summary          String     @default("")
+  keySpecs         Json       @default("[]") @map("key_specs")
+  spec             Json       @default("{}")
+  material         String     @default("")
+  surface          String     @default("")
+  ratedLifeBasis   LifeBasis? @map("rated_life_basis")
+  ratedLifeValue   Decimal?   @map("rated_life_value") @db.Decimal(18, 2)
+  ratedDays        Int?       @map("rated_days")
+  inspectInterval  String     @default("") @map("inspect_interval")
+  thumbKey         String?    @map("thumb_key")
+  visibility       Visibility @default(PUBLIC)
+  ownerOrgId       String?    @map("owner_org_id") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  category      PartCategory?  @relation(fields: [categoryId], references: [id])
+  ownerOrg      Org?           @relation("OrgPartModels", fields: [ownerOrgId], references: [id])
+  specNums      PartSpecNum[]
+  documents     PartDocument[]
+  compats       PartCompat[]
+  assemblyNodes AssemblyNode[]
+  partUnits     PartUnit[]
+
+  @@index([categoryId])
+  @@index([visibility])
+  @@map("part_model")
+}
+
+/// 범위 필터용 숫자 사양 (robot_model은 spec JSON + 별도 행)
+model PartSpecNum {
+  partModelId String  @map("part_model_id") @db.Uuid
+  key         String
+  value       Decimal @db.Decimal(18, 4)
+  unit        String  @default("")
+
+  partModel PartModel @relation(fields: [partModelId], references: [id], onDelete: Cascade)
+
+  @@id([partModelId, key])
+  @@index([key, value])
+  @@map("part_spec_num")
+}
+
+model PartDocument {
+  id          String   @id @default(uuid()) @db.Uuid
+  partModelId String   @map("part_model_id") @db.Uuid
+  kind        DocKind
+  title       String
+  fileKey     String   @map("file_key")
+  pageCount   Int?     @map("page_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  partModel PartModel @relation(fields: [partModelId], references: [id], onDelete: Cascade)
+
+  @@index([partModelId])
+  @@map("part_document")
+}
+
+model PartCompat {
+  id          String         @id @default(uuid()) @db.Uuid
+  partModelId String         @map("part_model_id") @db.Uuid
+  targetType  CompatTarget   @map("target_type")
+  targetId    String         @map("target_id") @db.Uuid
+  relation    CompatRelation
+
+  partModel PartModel @relation(fields: [partModelId], references: [id], onDelete: Cascade)
+
+  @@unique([partModelId, targetType, targetId, relation])
+  @@index([targetType, targetId])
+  @@map("part_compat")
+}
+
+// ---------------- 로봇 모델 · 버전 · 어셈블리 ----------------
+
+enum ModelVersionStatus {
+  UPLOADED
+  CONVERTING
+  OPTIMIZING
+  MAPPING
+  REVIEW
+  PUBLISHED
+  FAILED
+}
+
+enum MappingSource {
+  MANUAL
+  AUTO
+  MIGRATED
+}
+
+model RobotModel {
+  id               String     @id @default(uuid()) @db.Uuid
+  slug             String     @unique
+  name             String
+  maker            String     @default("")
+  categoryId       String?    @map("category_id") @db.Uuid
+  summary          String     @default("")
+  spec             Json       @default("{}")
+  specNums         Json       @default("[]") @map("spec_nums")
+  visibility       Visibility @default(PUBLIC)
+  ownerOrgId       String?    @map("owner_org_id") @db.Uuid
+  currentVersionId String?    @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  category       PartCategory?  @relation(fields: [categoryId], references: [id])
+  ownerOrg       Org?           @relation("OrgRobotModels", fields: [ownerOrgId], references: [id])
+  currentVersion ModelVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  versions       ModelVersion[] @relation("ModelVersions")
+  robotUnits     RobotUnit[]
+
+  @@index([visibility])
+  @@map("robot_model")
+}
+
+model ModelVersion {
+  id                String             @id @default(uuid()) @db.Uuid
+  robotModelId      String             @map("robot_model_id") @db.Uuid
+  version           Int
+  status            ModelVersionStatus @default(UPLOADED)
+  sourceKey         String?            @map("source_key")
+  sourceFormat      String?            @map("source_format")
+  lowGlbKey         String?            @map("low_glb_key")
+  hiPrefix          String?            @map("hi_prefix")
+  thumbKey          String?            @map("thumb_key")
+  polyCountSrc      Int?               @map("poly_count_src")
+  polyCountLow      Int?               @map("poly_count_low")
+  sizeSrc           BigInt?            @map("size_src")
+  sizeLow           BigInt?            @map("size_low")
+  manifestEtag      String?            @map("manifest_etag")
+  publishedAt       DateTime?          @map("published_at")
+  previousVersionId String?            @map("previous_version_id") @db.Uuid
+  failureReason     String?            @map("failure_reason")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  robotModel   RobotModel     @relation("ModelVersions", fields: [robotModelId], references: [id], onDelete: Cascade)
+  currentOf    RobotModel?    @relation("CurrentVersion")
+  nodes        AssemblyNode[]
+  dimensions   Dimension[]
+  jobs         Job[]
+
+  @@unique([robotModelId, version])
+  @@map("model_version")
+}
+
+model AssemblyNode {
+  id             String        @id @default(uuid()) @db.Uuid
+  modelVersionId String        @map("model_version_id") @db.Uuid
+  parentId       String?       @map("parent_id") @db.Uuid
+  /// materialized path: "r.<nodeId>.<nodeId>"
+  path           String
+  depth          Int
+  name           String
+  cadName        String        @map("cad_name")
+  /// GLB extras.nodeId
+  nodeId         String        @map("node_id")
+  partModelId    String?       @map("part_model_id") @db.Uuid
+  isFastener     Boolean       @default(false) @map("is_fastener")
+  selectable     Boolean       @default(true)
+  explodeDir     Float[]       @map("explode_dir")
+  explodeDistMm  Float?        @map("explode_dist_mm")
+  assemblyOrder  Int?          @map("assembly_order")
+  bbox           Json
+  hiAsset        String?       @map("hi_asset")
+  mappingSource  MappingSource? @map("mapping_source")
+  mappingScore   Float?        @map("mapping_score")
+  sortOrder      Int           @default(0) @map("sort_order")
+
+  modelVersion ModelVersion   @relation(fields: [modelVersionId], references: [id], onDelete: Cascade)
+  parent       AssemblyNode?  @relation("NodeTree", fields: [parentId], references: [id])
+  children     AssemblyNode[] @relation("NodeTree")
+  partModel    PartModel?     @relation(fields: [partModelId], references: [id])
+  partUnits    PartUnit[]
+  dimensions   Dimension[]
+
+  @@unique([modelVersionId, nodeId])
+  @@index([modelVersionId, path])
+  @@index([partModelId])
+  @@map("assembly_node")
+}
+
+model Dimension {
+  id             String  @id @default(uuid()) @db.Uuid
+  modelVersionId String  @map("model_version_id") @db.Uuid
+  assemblyNodeId String? @map("assembly_node_id") @db.Uuid
+  label          String
+  valueMm        Float   @map("value_mm")
+  anchorA        Json    @map("anchor_a")
+  anchorB        Json    @map("anchor_b")
+  drawingKey     String? @map("drawing_key")
+
+  modelVersion ModelVersion  @relation(fields: [modelVersionId], references: [id], onDelete: Cascade)
+  assemblyNode AssemblyNode? @relation(fields: [assemblyNodeId], references: [id])
+
+  @@index([modelVersionId])
+  @@map("dimension")
+}
+
+// ---------------- 실물 ----------------
+
+enum LifeStatus {
+  OK
+  WARN
+  REPLACE
+  UNKNOWN
+}
+
+enum UsageSource {
+  API
+  EXCEL
+  MANUAL
+}
+
+enum MaintenanceType {
+  INSPECT
+  REPLACE
+  FAILURE
+  ADJUST
+}
+
+model RobotUnit {
+  id             String   @id @default(uuid()) @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  robotModelId   String   @map("robot_model_id") @db.Uuid
+  serial         String
+  publicCode     String   @unique @map("public_code")
+  line           String   @default("")
+  cell           String   @default("")
+  location       String   @default("")
+  installedAt    DateTime? @map("installed_at")
+  operatingHours Decimal? @map("operating_hours") @db.Decimal(14, 2)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  org        Org              @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  robotModel RobotModel       @relation(fields: [robotModelId], references: [id])
+  partUnits  PartUnit[]
+  logs       MaintenanceLog[]
+
+  @@unique([orgId, serial])
+  @@index([orgId])
+  @@map("robot_unit")
+}
+
+model PartUnit {
+  id             String      @id @default(uuid()) @db.Uuid
+  robotUnitId    String      @map("robot_unit_id") @db.Uuid
+  assemblyNodeId String      @map("assembly_node_id") @db.Uuid
+  partModelId    String      @map("part_model_id") @db.Uuid
+  serial         String
+  lot            String      @default("")
+  manufacturedAt DateTime?   @map("manufactured_at")
+  installedAt    DateTime    @map("installed_at")
+  removedAt      DateTime?   @map("removed_at")
+  warrantyUntil  DateTime?   @map("warranty_until")
+  latestUsage    Decimal?    @map("latest_usage") @db.Decimal(18, 2)
+  latestUsageAt  DateTime?   @map("latest_usage_at")
+  usageRate30d   Decimal?    @map("usage_rate_30d") @db.Decimal(18, 4)
+  remainingPct   Decimal?    @map("remaining_pct") @db.Decimal(5, 1)
+  status         LifeStatus  @default(UNKNOWN)
+  estimatedReplaceAt DateTime? @map("estimated_replace_at")
+  computedAt     DateTime?   @map("computed_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  robotUnit    RobotUnit        @relation(fields: [robotUnitId], references: [id], onDelete: Cascade)
+  assemblyNode AssemblyNode     @relation(fields: [assemblyNodeId], references: [id])
+  partModel    PartModel        @relation(fields: [partModelId], references: [id])
+  readings     UsageReading[]
+  daily        UsageDaily[]
+  logs         MaintenanceLog[] @relation("LogTarget")
+  replacedIn   MaintenanceLog[] @relation("LogReplacement")
+
+  // 같은 장착 위치의 현재 부품은 하나: 부분 유니크 인덱스는 마이그레이션 SQL로 추가 (Prisma 미지원)
+  @@index([robotUnitId, assemblyNodeId])
+  @@index([status])
+  @@map("part_unit")
+}
+
+/// 월 파티션은 S4에서 마이그레이션 SQL로 전환한다. 지금은 일반 테이블.
+model UsageReading {
+  partUnitId      String      @map("part_unit_id") @db.Uuid
+  at              DateTime
+  cumulativeValue Decimal     @map("cumulative_value") @db.Decimal(18, 2)
+  source          UsageSource
+
+  partUnit PartUnit @relation(fields: [partUnitId], references: [id], onDelete: Cascade)
+
+  @@id([partUnitId, at])
+  @@map("usage_reading")
+}
+
+model UsageDaily {
+  partUnitId String   @map("part_unit_id") @db.Uuid
+  day        DateTime @db.Date
+  valueEnd   Decimal  @map("value_end") @db.Decimal(18, 2)
+  delta      Decimal  @db.Decimal(18, 2)
+
+  partUnit PartUnit @relation(fields: [partUnitId], references: [id], onDelete: Cascade)
+
+  @@id([partUnitId, day])
+  @@map("usage_daily")
+}
+
+model MaintenanceLog {
+  id                   String          @id @default(uuid()) @db.Uuid
+  partUnitId           String          @map("part_unit_id") @db.Uuid
+  robotUnitId          String          @map("robot_unit_id") @db.Uuid
+  type                 MaintenanceType
+  note                 String          @default("")
+  performedBy          String          @map("performed_by") @db.Uuid
+  performedAt          DateTime        @map("performed_at")
+  replacedByPartUnitId String?         @map("replaced_by_part_unit_id") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at")
+
+  partUnit   PartUnit  @relation("LogTarget", fields: [partUnitId], references: [id], onDelete: Cascade)
+  robotUnit  RobotUnit @relation(fields: [robotUnitId], references: [id], onDelete: Cascade)
+  performer  User      @relation(fields: [performedBy], references: [id])
+  replacedBy PartUnit? @relation("LogReplacement", fields: [replacedByPartUnitId], references: [id])
+
+  @@index([robotUnitId, performedAt])
+  @@index([partUnitId])
+  @@map("maintenance_log")
+}
+
+model Attachment {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerType String   @map("owner_type")
+  ownerId   String   @map("owner_id") @db.Uuid
+  fileKey   String   @map("file_key")
+  mime      String
+  size      Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([ownerType, ownerId])
+  @@map("attachment")
+}
+
+// ---------------- 일괄 등록 · 작업 · 감사 ----------------
+
+enum ImportKind {
+  UNITS
+  USAGE
+}
+
+enum ImportStatus {
+  VALIDATING
+  HAS_ERRORS
+  READY
+  APPLIED
+}
+
+model ImportBatch {
+  id        String       @id @default(uuid()) @db.Uuid
+  orgId     String       @map("org_id") @db.Uuid
+  kind      ImportKind
+  fileKey   String       @map("file_key")
+  status    ImportStatus @default(VALIDATING)
+  totalRows Int          @default(0) @map("total_rows")
+  errorRows Int          @default(0) @map("error_rows")
+  createdBy String       @map("created_by") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  org  Org         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  rows ImportRow[]
+
+  @@index([orgId])
+  @@map("import_batch")
+}
+
+model ImportRow {
+  id      String  @id @default(uuid()) @db.Uuid
+  batchId String  @map("batch_id") @db.Uuid
+  rowNo   Int     @map("row_no")
+  payload Json
+  errors  Json    @default("[]")
+  applied Boolean @default(false)
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNo])
+  @@map("import_row")
+}
+
+enum JobType {
+  CONVERT
+  OPTIMIZE
+  THUMBNAIL
+  PUBLISH
+  ROLLUP
+  RECOMPUTE
+}
+
+enum JobStatus {
+  PENDING
+  LEASED
+  DONE
+  FAILED
+  DEAD
+}
+
+model Job {
+  id             String    @id @default(uuid()) @db.Uuid
+  type           JobType
+  payload        Json      @default("{}")
+  status         JobStatus @default(PENDING)
+  runAfter       DateTime  @default(now()) @map("run_after")
+  leasedUntil    DateTime? @map("leased_until")
+  leaseOwner     String?   @map("lease_owner")
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3) @map("max_attempts")
+  lastError      String?   @map("last_error")
+  progress       Int       @default(0)
+  modelVersionId String?   @map("model_version_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  modelVersion ModelVersion? @relation(fields: [modelVersionId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAfter])
+  @@index([modelVersionId])
+  @@map("job")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  orgId      String?  @map("org_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  diff       Json?
+  requestId  String?  @map("request_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  org   Org?  @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_log")
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model IdempotencyRequest {
+  id             String            @id @default(uuid()) @db.Uuid
+  principalScope String            @map("principal_scope")
+  route          String
+  key            String
+  requestHash    String            @map("request_hash")
+  status         IdempotencyStatus @default(IN_PROGRESS)
+  statusCode     Int?              @map("status_code")
+  response       Json?
+  resourceId     String?           @map("resource_id")
+  expiresAt      DateTime          @map("expires_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+
+  @@unique([principalScope, route, key])
+  @@index([expiresAt])
+  @@map("idempotency_request")
+}

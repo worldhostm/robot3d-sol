@@ -4,3 +4,6 @@ export * from './explode.js';
 export * from './life.js';
 export * from './view-state.js';
 export * from './unit-status.js';
+export * from './enums.js';
+export * from './errors.js';
+export * from './api-schemas.js';

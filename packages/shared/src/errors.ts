@@ -1,0 +1,36 @@
+/** 계획서 7.3 오류 코드 → HTTP 상태 */
+export const ERROR_CODES = {
+  AUTH_REQUIRED: 401,
+  INVALID_CREDENTIALS: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  VALIDATION: 400,
+  EMAIL_TAKEN: 409,
+  INVITE_INVALID: 410,
+  LAST_ORG_ADMIN: 409,
+  VERSION_NOT_PUBLISHED: 409,
+  MAPPING_INCOMPLETE: 409,
+  POSITION_OCCUPIED: 409,
+  USAGE_DECREASE: 400,
+  USAGE_STALE_ORDER: 400,
+  CONVERT_UNSUPPORTED_FORMAT: 422,
+  CONVERT_CORRUPT: 422,
+  OPTIMIZE_OVER_BUDGET: 409,
+  IMPORT_HAS_ERRORS: 409,
+  PART_NUMBER_TAKEN: 409,
+  SLUG_TAKEN: 409,
+  IDEMPOTENCY_CONFLICT: 409,
+  IDEMPOTENCY_IN_PROGRESS: 409,
+  IDEMPOTENCY_KEY_REQUIRED: 400,
+  RATE_LIMITED: 429,
+  RETRYABLE: 503,
+} as const;
+export type ErrorCode = keyof typeof ERROR_CODES;
+
+export interface ApiError {
+  code: ErrorCode | string;
+  message: string;
+  requestId?: string;
+  retryable?: boolean;
+  details?: Record<string, unknown>;
+}

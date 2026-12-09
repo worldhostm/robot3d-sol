@@ -1,0 +1,5 @@
+{
+  "extends": "@robolens/config/tsconfig.react.json",
+  "compilerOptions": { "module": "ESNext", "moduleResolution": "Bundler", "types": ["react", "react-dom"] },
+  "include": ["src", "test"]
+}

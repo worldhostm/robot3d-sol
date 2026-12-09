@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+test-results/
+playwright-report/
+*.log
+.env
+.env.*
+!.env.example
+apps/web/next-env.d.ts
+apps/web/public/fixtures/
+.DS_Store

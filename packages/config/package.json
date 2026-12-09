@@ -1,0 +1,11 @@
+{
+  "name": "@robolens/config",
+  "version": "0.0.0",
+  "private": true,
+  "files": ["tsconfig.*.json", "eslint.*.mjs"],
+  "devDependencies": {
+    "@eslint/js": "9.39.0",
+    "eslint": "9.39.0",
+    "typescript-eslint": "8.46.0"
+  }
+}

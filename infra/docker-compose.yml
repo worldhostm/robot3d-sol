@@ -1,0 +1,16 @@
+# 로컬 개발용 PostgreSQL. 호스트 포트 5435 (5432~5434는 다른 프로젝트 컨테이너가 사용 중).
+# 1단계 S1에서 apps/api가 붙는다. 0단계는 DB를 쓰지 않는다.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: robolens-postgres
+    environment:
+      POSTGRES_USER: robolens
+      POSTGRES_PASSWORD: robolens
+      POSTGRES_DB: robolens
+    ports:
+      - "5435:5432"
+    volumes:
+      - robolens-pgdata:/var/lib/postgresql/data
+volumes:
+  robolens-pgdata:

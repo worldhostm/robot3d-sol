@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ancestorsOf, type LifeStatus, type ManifestNode } from '@robolens/shared';
-import { useViewerStore } from '../store.js';
+import { useViewerStore } from '../store';
 
 /**
  * 부품 트리 (계획서 4.2 PartTree, 기획서 "트리와 3D 연동").

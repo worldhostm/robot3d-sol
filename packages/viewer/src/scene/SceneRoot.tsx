@@ -2,15 +2,15 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
-import { SceneContext, type SceneApi } from './context.js';
-import { ViewerStoreContext, type ViewerStore } from '../store.js';
-import { ModelLoader } from './ModelLoader.js';
-import { SceneSync } from './SceneSync.js';
-import { Picker } from './Picker.js';
-import { CameraRig } from './CameraRig.js';
-import { Highlighter } from './Highlighter.js';
-import { patchThreeForBvh } from './registry.js';
-import type { ViewerAssets } from '../types.js';
+import { SceneContext, type SceneApi } from './context';
+import { ViewerStoreContext, type ViewerStore } from '../store';
+import { ModelLoader } from './ModelLoader';
+import { SceneSync } from './SceneSync';
+import { Picker } from './Picker';
+import { CameraRig } from './CameraRig';
+import { Highlighter } from './Highlighter';
+import { patchThreeForBvh } from './registry';
+import type { ViewerAssets } from '../types';
 
 /**
  * Canvas 루트 (계획서 4.2 SceneRoot).
@@ -79,8 +79,16 @@ function ScreenshotBinder({ sceneApi }: { sceneApi: SceneApi }) {
       gl.render(scene, camera);
       return gl.domElement.toDataURL('image/png');
     };
+    sceneApi.projectNode = (nodeId) => {
+      const box = sceneApi.registry.worldBox(nodeId);
+      if (!box) return null;
+      const v = box.getCenter(new THREE.Vector3()).project(camera);
+      const rect = gl.domElement.getBoundingClientRect();
+      return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+    };
     return () => {
       sceneApi.screenshot = () => null;
+      sceneApi.projectNode = () => null;
     };
   }, [gl, scene, camera, sceneApi]);
   return null;

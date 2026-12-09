@@ -52,6 +52,8 @@ export interface ViewerState {
   camera: CameraState | null;
   /** 카메라 요청 (fit 등). 소비자가 처리 후 null로 되돌린다 */
   cameraRequest: CameraRequest | null;
+  /** URL에서 카메라를 복원했으면 로드 후 자동 reset을 하지 않는다 */
+  hasInitialCamera: boolean;
   loading: { low: LoadState; lowProgress: number; hi: Record<string, LoadState> };
   error: string | null;
   /** 변경 감지용 (explode·hidden·isolate·overlay 중 하나라도 바뀌면 증가) */
@@ -142,6 +144,7 @@ export function createViewerStore(opts: CreateStoreOptions): ViewerStore {
       activeTab: 'overview',
       camera: init.camera,
       cameraRequest: init.camera ? { kind: 'restore', camera: init.camera } : null,
+      hasInitialCamera: !!init.camera,
       loading: { low: 'idle', lowProgress: 0, hi: {} },
       error: null,
       sceneVersion: 0,

@@ -1,4 +1,4 @@
-import { PartTree } from './PartTree.js';
+import { PartTree } from './PartTree';
 
 /**
  * WebGL 미지원·저사양·로드 실패 폴백 (계획서 4.3).

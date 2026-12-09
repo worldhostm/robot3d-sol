@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { useSceneApi } from './context.js';
-import { useViewerStoreApi } from '../store.js';
-import type { ViewerAssets } from '../types.js';
+import { useSceneApi } from './context';
+import { useViewerStoreApi } from '../store';
+import type { ViewerAssets } from '../types';
 
 /**
  * 모델 로더 (계획서 4.2 ModelLoader).
@@ -65,8 +65,9 @@ export function ModelLoader({ assets }: { assets: ViewerAssets }) {
         registry.register(lowScene);
         api.modelBox = new THREE.Box3().setFromObject(lowScene, true);
         store.getState().setLowLoading('done', 1);
+        performance.mark?.('rl:low-loaded');
         store.getState().bumpScene();
-        if (!store.getState().cameraRequest) store.getState().requestCamera({ kind: 'reset' });
+        if (!store.getState().cameraRequest && !store.getState().hasInitialCamera) store.getState().requestCamera({ kind: 'reset' });
         invalidate();
       } catch (e) {
         if (cancelled.current) return;

@@ -1,5 +1,5 @@
-import type { PanelContext } from '../types.js';
-import { STATUS_LABEL } from './PartTree.js';
+import type { PanelContext } from '../types';
+import { STATUS_LABEL } from './PartTree';
 
 /**
  * 기본 부품 정보 패널 (기획서 S-04). 앱이 renderPanel을 주면 이 컴포넌트 대신 그것을 쓴다.

@@ -2,8 +2,8 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { useSceneApi } from './context.js';
-import { useViewerStoreApi, type CameraRequest } from '../store.js';
+import { useSceneApi } from './context';
+import { useViewerStoreApi, type CameraRequest } from '../store';
 
 /**
  * 카메라 (계획서 4.2 SceneRoot/CameraRig).

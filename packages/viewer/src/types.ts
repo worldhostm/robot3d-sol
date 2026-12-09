@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Manifest, ManifestNode, PartSummary, UnitStatus, ViewState, NodeUnitStatus } from '@robolens/shared';
-import type { PanelTab } from './store.js';
+import type { PanelTab } from './store';
 
 export interface ViewerAssets {
   /** 기본 LOD GLB URL */
@@ -52,4 +52,6 @@ export interface RobotViewerProps {
   /** 공유 링크 복사 시 사용할 기준 URL (기본 location.href) */
   shareUrl?: (state: ViewState) => string;
   className?: string;
+  /** 지정하면 window[debugGlobal]에 { store, sceneApi }를 노출한다 (E2E·디버그) */
+  debugGlobal?: string;
 }

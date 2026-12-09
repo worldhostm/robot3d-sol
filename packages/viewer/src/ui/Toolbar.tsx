@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { encodeViewState, type ViewState } from '@robolens/shared';
-import { useViewerStore, useViewerStoreApi } from '../store.js';
-import type { SceneApi } from '../scene/context.js';
-import type { ViewerCapabilities } from '../types.js';
+import { useViewerStore, useViewerStoreApi } from '../store';
+import type { SceneApi } from '../scene/context';
+import type { ViewerCapabilities } from '../types';
 
 /**
  * 하단 툴바 (기획서 S-03): 시점 초기화, 정면/측면/윗면, 분해 슬라이더, 격리, 숨김 복원,

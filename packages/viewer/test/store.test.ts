@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Manifest, UnitStatus } from '@robolens/shared';
-import { createViewerStore } from '../src/store.js';
+import { createViewerStore } from '../src/store';
 
 function manifest(): Manifest {
   const base = {

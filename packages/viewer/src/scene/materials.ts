@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ancestorsOf, type LifeStatus, type ManifestIndex, type UnitStatus } from '@robolens/shared';
-import type { NodeRegistry } from './registry.js';
+import type { NodeRegistry } from './registry';
 
 /**
  * 재질 관리 (계획서 4.2 Highlighter 격리 · 6.3 상태 오버레이).

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type * as THREE from 'three';
 import { EffectComposer, Outline } from '@react-three/postprocessing';
 import { useThree } from '@react-three/fiber';
-import { useSceneApi } from './context.js';
-import { useViewerStore, useViewerStoreApi } from '../store.js';
+import { useSceneApi } from './context';
+import { useViewerStore, useViewerStoreApi } from '../store';
 
 /**
  * 선택·호버 외곽선 (계획서 4.2 Highlighter, 기획서 "강조 표현").

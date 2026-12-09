@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { resolveSelection } from '@robolens/shared';
-import { useSceneApi } from './context.js';
-import { useViewerStoreApi } from '../store.js';
+import { useSceneApi } from './context';
+import { useViewerStoreApi } from '../store';
 
 /**
  * 포인터 입력 → 선택 (계획서 4.2 Picker, 기획서 "기본 조작").

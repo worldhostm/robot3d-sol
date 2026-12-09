@@ -2,18 +2,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { ViewMode } from '@robolens/shared';
-import { createViewerStore, useViewerStore, ViewerStoreContext, type ViewerStore } from './store.js';
-import { SceneRoot } from './scene/SceneRoot.js';
-import { NodeRegistry } from './scene/registry.js';
-import type { SceneApi } from './scene/context.js';
-import { PartTree } from './ui/PartTree.js';
-import { Toolbar } from './ui/Toolbar.js';
-import { PartPanel } from './ui/PartPanel.js';
-import { FallbackList } from './ui/FallbackList.js';
-import { ErrorBanner, HelpOverlay, HoverTooltip, Legend, LoadingBar } from './ui/Overlays.js';
-import { useKeyboard } from './hooks/useKeyboard.js';
-import { detectWebGL, type WebGLSupport } from './webgl.js';
-import { DEFAULT_CAPABILITIES, type PanelContext, type RobotViewerProps } from './types.js';
+import { useStore } from 'zustand';
+import { createViewerStore, useViewerStore, ViewerStoreContext, type ViewerStore } from './store';
+import { SceneRoot } from './scene/SceneRoot';
+import { NodeRegistry } from './scene/registry';
+import type { SceneApi } from './scene/context';
+import { PartTree } from './ui/PartTree';
+import { Toolbar } from './ui/Toolbar';
+import { PartPanel } from './ui/PartPanel';
+import { FallbackList } from './ui/FallbackList';
+import { ErrorBanner, HelpOverlay, HoverTooltip, Legend, LoadingBar } from './ui/Overlays';
+import { useKeyboard } from './hooks/useKeyboard';
+import { detectWebGL, type WebGLSupport } from './webgl';
+import { DEFAULT_CAPABILITIES, type PanelContext, type RobotViewerProps } from './types';
 
 /**
  * <RobotViewer/> (계획서 4.2 공개 API).
@@ -21,7 +22,7 @@ import { DEFAULT_CAPABILITIES, type PanelContext, type RobotViewerProps } from '
  * 레이아웃: 좌 트리(280px, 접기) · 중앙 캔버스 · 우 패널(360px, 선택 시). 모바일은 시트.
  */
 export function RobotViewer(props: RobotViewerProps) {
-  const { manifest, assets, unitStatus = null, initialState, onStateChange, renderPanel, partHref, shareUrl, className } = props;
+  const { manifest, assets, unitStatus = null, initialState, onStateChange, renderPanel, partHref, shareUrl, className, debugGlobal } = props;
   const capabilities = { ...DEFAULT_CAPABILITIES, overlay: !!unitStatus, ...props.capabilities };
 
   // 스토어는 매니페스트 버전마다 하나
@@ -34,7 +35,7 @@ export function RobotViewer(props: RobotViewerProps) {
   }, [store, unitStatus]);
 
   const sceneApi = useMemo<SceneApi>(
-    () => ({ registry: new NodeRegistry(), rootGroup: new THREE.Group(), screenshot: () => null, modelBox: null }),
+    () => ({ registry: new NodeRegistry(), rootGroup: new THREE.Group(), screenshot: () => null, modelBox: null, projectNode: () => null }),
     [manifest.robot.versionId],
   );
 
@@ -61,6 +62,15 @@ export function RobotViewer(props: RobotViewerProps) {
     };
   }, [store, onStateChange]);
 
+  // 테스트·디버그: window[debugGlobal] = { store, sceneApi }
+  useEffect(() => {
+    if (!debugGlobal) return;
+    (window as unknown as Record<string, unknown>)[debugGlobal] = { store, sceneApi };
+    return () => {
+      delete (window as unknown as Record<string, unknown>)[debugGlobal];
+    };
+  }, [debugGlobal, store, sceneApi]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   useEffect(() => setContainer(containerRef.current), []);
@@ -80,6 +90,7 @@ export function RobotViewer(props: RobotViewerProps) {
   const [treeOpen, setTreeOpen] = useState(true);
   useEffect(() => setTreeOpen(!compact), [compact]);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const hasPanel = useStore(store, (s) => !!s.selectedNodeId);
 
   return (
     <ViewerStoreContext.Provider value={store}>
@@ -105,7 +116,7 @@ export function RobotViewer(props: RobotViewerProps) {
                 </button>
               ) : null}
             </aside>
-            <div className="rl-stage">
+            <div className={`rl-stage${hasPanel ? ' has-panel' : ''}`}>
               {webgl !== 'unknown' ? (
                 <SceneRoot store={store} sceneApi={sceneApi} assets={assets} viewOffsetY={compact && !sheetExpanded ? 0.3 : 0} />
               ) : null}
@@ -126,15 +137,15 @@ export function RobotViewer(props: RobotViewerProps) {
               <Toolbar sceneApi={sceneApi} capabilities={capabilities} compact={compact} containerRef={containerRef} shareUrl={shareUrl} />
               <HelpOverlay />
               {webgl === 'low' ? <div className="rl-error">저사양 그래픽 환경입니다. 고해상도 모델은 불러오지 않습니다.</div> : null}
+              <PanelHost
+                store={store}
+                renderPanel={renderPanel}
+                partHref={partHref}
+                compact={compact}
+                expanded={sheetExpanded}
+                onToggle={() => setSheetExpanded((v) => !v)}
+              />
             </div>
-            <PanelHost
-              store={store}
-              renderPanel={renderPanel}
-              partHref={partHref}
-              compact={compact}
-              expanded={sheetExpanded}
-              onToggle={() => setSheetExpanded((v) => !v)}
-            />
           </>
         )}
       </div>

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { computeDisplacements, guideLines } from '@robolens/shared';
-import { useSceneApi } from './context.js';
-import { MaterialManager } from './materials.js';
-import { useViewerStoreApi } from '../store.js';
+import { useSceneApi } from './context';
+import { MaterialManager } from './materials';
+import { useViewerStoreApi } from '../store';
 
 /**
  * 스토어 → 씬 동기화.

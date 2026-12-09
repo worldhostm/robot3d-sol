@@ -1,5 +1,5 @@
-import { useViewerStore } from '../store.js';
-import { STATUS_LABEL } from './PartTree.js';
+import { useViewerStore } from '../store';
+import { STATUS_LABEL } from './PartTree';
 
 /** 호버 툴팁: 클릭하면 선택될 부품의 이름 */
 export function HoverTooltip() {

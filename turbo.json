@@ -10,6 +10,9 @@
   ],
   "tasks": {
     "generate": {
+      "dependsOn": [
+        "^build"
+      ],
       "outputs": [
         "sample-arm/**"
       ]
@@ -55,7 +58,10 @@
       "dependsOn": [
         "build"
       ],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": [
+        "PLAYWRIGHT_BROWSERS_PATH"
+      ]
     },
     "prisma:generate": {
       "cache": false,

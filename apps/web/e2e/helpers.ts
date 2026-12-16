@@ -8,6 +8,14 @@ export async function waitForModel(page: Page): Promise<number> {
   return page.evaluate(() => performance.getEntriesByName('rl:low-loaded')[0]!.startTime);
 }
 
+/**
+ * 고해상도 서브트리 교체까지 기다린다 (로딩 바 사라짐).
+ * hi GLB 등록은 메인 스레드에서 BVH를 만들어 수백 ms 멈추므로, 상호작용 지연을 재는 테스트는 이게 끝난 뒤 시작한다.
+ */
+export async function waitForHiAssets(page: Page) {
+  await expect(page.getByTestId('loading-bar')).toHaveCount(0, { timeout: 30_000 });
+}
+
 /** 노드 bbox 중심의 화면 좌표 (RobotViewer debugGlobal="__rl") */
 export async function projectNode(page: Page, nodeId: string): Promise<{ x: number; y: number }> {
   const p = await page.evaluate((id) => {

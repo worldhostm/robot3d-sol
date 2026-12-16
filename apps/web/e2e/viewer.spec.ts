@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { clickAndMeasure, projectNode, selectedNodeId, waitForModel, selectInTree } from './helpers';
+import { clickAndMeasure, projectNode, selectedNodeId, waitForModel, waitForHiAssets, selectInTree } from './helpers';
 
 /**
  * 0단계 게이트 (계획서 13.1 P3): 클릭 → 패널 0.5초, 저해상도 3초(SwiftShader CPU 렌더라 CI 상한은 120%).
  * 성능 수치는 로그로 남기고 상한 초과 시 실패한다.
+ * 클릭 지연은 고해상도 교체(메인 스레드 BVH 빌드)가 끝난 정상 상태에서 잰다. CI 러너처럼 느린 CPU에서
+ * 교체 도중에 클릭하면 입력 처리가 BVH 빌드 뒤로 밀려 실제 상호작용 비용과 무관하게 상한을 넘긴다.
  */
 const CLICK_BUDGET_MS = 500 * 1.2;
 const LOAD_BUDGET_MS = 3000 * 1.2;
@@ -22,6 +24,7 @@ test.describe('S-03 뷰어 기본', () => {
   test('클릭 드릴다운: 손목 → 그리퍼 → 그리퍼 바디, 각 단계 패널 0.5초 이내', async ({ page }) => {
     await page.goto('/proto');
     await waitForModel(page);
+    await waitForHiAssets(page);
     const p = await projectNode(page, 'gripper-body');
 
     const t1 = await clickAndMeasure(page, p.x, p.y, 'J6 손목');
